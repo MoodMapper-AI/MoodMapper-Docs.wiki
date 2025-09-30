@@ -1,0 +1,416 @@
+Welcome to the MoodMapper-Docs wiki!
+
+MoodMapper — 10-Day Hackathon Plan & Extended Roadmap
+====================================================
+
+Last updated: 2025-09-30
+Hackathon target completion: 2025-10-10
+FNB App of the Year submission deadline: 2025-10-24
+
+Overview
+--------
+This document turns the MoodMapper concept into an actionable 10-day MVP plan tuned for the Gloo AI hackathon
+(and a follow-up expansion plan for the FNB App of the Year competition). It lists required features, minimal
+technical architecture, prioritized tasks, code snippets, QA/deploy flows, demo script, judging mapping, and a
+post-hackathon roadmap.
+
+Goals
+-----
+1. Ship a working **voice+text mood logging app** (Flutter mobile) with:
+   - Mood ingestion (text + voice)
+   - OpenAI-based mood analysis and short recommendations
+   - Live voice interaction using LiveKit (voice streaming to backend)
+   - A basic music player that can play mood playlists
+   - A simple analytics/dashboard showing recent entries
+2. Deploy backend to Azure Functions (Python) with CosmosDB
+3. CI/CD to deploy docs and functions (GitHub Actions)
+4. Deliver a crisp demo and a pitch that highlights novelty and UX
+
+Success criteria for hackathon (winning signals)
+-----------------------------------------------
+- Clear product demo with voice-first interaction + mood-to-music demo
+- Real-time feedback from AI and immediate value (recommendation + playlist)
+- Stable deployment and fast onboarding for reviewers
+- Elegant, compelling UX prototype (Figma -> Flutter)
+
+Top-level architecture
+----------------------
+.. code-block:: text
+
+    Flutter Mobile App (voice + text) ---- Websocket/HTTP ---> LiveKit (voice streaming)
+                    |                                        |
+                    |                                        +-> LiveKit Python agent (transcribe/forward)
+                    |
+                    +-- HTTP --> Azure Function APIs (mood ingest, recommendations, playlist)
+                                    |
+                                    +--> OpenAI API (ChatCompletion / embeddings)
+                                    |
+                                    +--> CosmosDB (mood records, user history, playlists)
+                                    |
+                                    +--> Optional Music API / Static hosted mp3s
+
+Minimum Technology Choices (keep lightweight)
+---------------------------------------------
+- Mobile: **Flutter** (single codebase for Android/iOS)
+- Voice streaming: **LiveKit** (use hosted or self-hosted instance)
+- Backend: **Azure Functions** (Python 3.10+)
+- DB: **Azure CosmosDB (Core/SQL API)** or lightweight alternative (Azure Table)
+- AI: **OpenAI API** (ChatCompletion for analysis; embeddings optional)
+- Audio playback: Flutter `just_audio` package
+- CI/CD: GitHub Actions
+- Prototyping: Figma -> exported assets or Parabeac / Figma-to-Flutter plugin
+
+Must-have MVP features (for 10 days)
+------------------------------------
+Priority is implementable features only — no polish-first features.
+
+1. **Mood Logging (text)** — HTTP API + Flutter UI
+2. **Mood Logging (voice)** — Flutter voice capture -> LiveKit streaming -> backend transcribe
+3. **OpenAI Mood Analysis** — call ChatCompletion to return: short mood label, 1-sentence summary, 1 short recommendation
+4. **Mood-based Playlist** — OpenAI generates a 5-item song list (titles + artists). For hackathon, songs can be links to YouTube/hosted mp3s or placeholders.
+5. **Music Player** — Flutter audio player to play playlist items
+6. **Simple Dashboard** — list of last 10 mood entries and their AI results
+7. **Authentication** — lightweight (email/anonymous) — token-based or no-auth in hackathon mode
+8. **CI/CD** — GitHub actions to build docs and deploy Azure Functions
+9. **Demo script & pitch deck** — 3-minute demo, 2-minute tech recap, 1-minute ask
+
+Stretch features (if time permits)
+---------------------------------
+- Personalized suggestions using embeddings (OpenAI embeddings + simple similarity on history)
+- Simple TTS response for recommendations (backend calls TTS and streams audio via LiveKit)
+- Push notifications and reminders
+- Persisted user profiles + preferences
+- Simple A/B prompt variants to compare responses
+
+Post-hackathon roadmap (for FNB App competition due 2025-10-24)
+--------------------------------------------------------------
+- Polish UI and UX (Figma -> Flutter assets)
+- Add user account persistence & auth
+- Add analytics dashboard with charts (use simple chart package in Flutter)
+- Advance playlist generation (integration with Spotify API or YouTube API for playback)
+- Add offline caching and retry logic
+- Add admin tuning console for recommendation engine
+
+10-Day Implementation Plan (daily tasks with dates)
+--------------------------------------------------
+Note: today is **2025-09-30**; end of 10-day hackathon target: **2025-10-10**.
+
+Day 0 (2025-09-30) — Kickoff / Setup
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Repo skeleton + docs (this wiki)
+- Create branches: main, dev, hackathon-mvp
+- Create Azure resource group placeholders
+- Setup LiveKit test instance or obtain API keys
+- Create Figma rapid prototype for main screens
+- Assign roles (see Roles & responsibilities)
+
+Day 1 (2025-10-01) — Backend scaffolding
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Azure Functions Python project scaffold
+- Implement Mood Ingest HTTP endpoint (text)
+- Integrate OpenAI ChatCompletion stub (local env variable)
+- Setup CosmosDB container for moods
+- Write unit test for mood ingest endpoint
+
+Day 2 (2025-10-02) — Frontend skeleton & text mood flow
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Flutter app scaffold, skeleton screens (Login/Onboard, Mood Input, Dashboard)
+- Implement text mood input UI and POST to mood ingest API
+- Show immediate AI response in UI (mock initially if backend not ready)
+
+Day 3 (2025-10-03) — OpenAI integration & playlist endpoint
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Wire actual OpenAI call in backend
+- Create playlist generation endpoint that returns 5-song list (strings + optional URLs)
+- Return structured JSON: { label, summary, recommendation, playlist: [{title,artist,url}] }
+
+Day 4 (2025-10-04) — Music player + play button
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Add `just_audio` player to Flutter
+- Implement playback for first playlist item
+- Add simple UI to show playlist and play/pause controls
+
+Day 5 (2025-10-05) — LiveKit + voice ingestion (backend)
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Setup LiveKit Client in Flutter and test connecting to room
+- Implement LiveKit Python agent to accept audio, transcribe (use OpenAI Whisper if possible or a lighter solution)
+- On transcription, call mood ingest endpoint (reuse logic)
+
+Day 6 (2025-10-06) — Integrate LiveKit voice flow end-to-end
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Ensure voice -> LiveKit -> backend transcribe -> OpenAI -> return to UI flow works
+- Add UI showing "listening" / live transcription
+- Add quick error handling and retry flow
+
+Day 7 (2025-10-07) — Dashboard & persistence
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Implement CosmosDB storage retrieval and show history in dashboard
+- Add ability to tap history item to replay playlist or view AI summary
+
+Day 8 (2025-10-08) — CI/CD + Deployment & testing
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Add GitHub Actions workflow for:
+  - Lint/build of Flutter (if feasible)
+  - Build docs (mkdocs or just push wiki)
+  - Deploy Azure Functions (use `az` CLI or deploy via zip)
+- Deploy backend to Azure Function App
+- Smoke test end-to-end
+
+Day 9 (2025-10-09) — polish, bugfix, demo rehearsal
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Fix critical bugs
+- Polish UI states (loading / errors)
+- Prepare demo script, video recorder setup, sample user accounts
+- Prepare 1-minute "what we built" slide
+
+Day 10 (2025-10-10) — Final QA & Hackathon submission
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+- Final regression test
+- Package submission artifacts
+- Record fallback demo video in case live demo fails
+- Submit and celebrate
+
+Roles & responsibilities
+------------------------
+Small focused team (3-6 people) works best for 10-day sprint:
+
+- **Tech lead / Backend (1 person)**: Azure Functions, OpenAI integration, CosmosDB design
+- **Frontend lead (1-2 persons)**: Flutter UI, LiveKit client, music player
+- **Voice/LiveKit engineer (1 person)**: LiveKit agent + streaming + transcription
+- **DevOps / CI/CD (shared)**: GitHub Actions, Azure deployment
+- **UX / Demo (1 person)**: Figma, pitch deck, demo script, sample data
+
+Implementation details & code snippets
+-------------------------------------
+
+OpenAI ChatCompletion (Python) — mood analysis & playlist
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. code-block:: python
+
+    import os
+    import openai
+
+    openai.api_key = os.getenv("OPENAI_API_KEY")
+
+    def analyze_mood_and_playlist(text_input: str) -> dict:
+        prompt = (
+            "You are MoodMapper assistant. Given a user mood entry, "
+            "return a JSON object with keys: label, summary, recommendation, playlist. "
+            "Playlist should be a list of 5 items, each a dict with title and artist."
+            f"\n\nUser entry: {text_input}\n\n"
+            "Return only JSON."
+        )
+
+        resp = openai.ChatCompletion.create(
+            model="gpt-4",
+            messages=[{"role":"user","content":prompt}],
+            max_tokens=300
+        )
+
+        content = resp["choices"][0]["message"]["content"]
+        # In practice: parse JSON robustly and validate.
+        return content
+
+LiveKit Python snippet — list participants (agent scaffold)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. code-block:: python
+
+    import os
+    from livekit import LiveKit
+    # Note: use official livekit SDK or helper libs suitable for your env.
+
+    LIVEKIT_API_KEY = os.getenv("LIVEKIT_API_KEY")
+    LIVEKIT_API_SECRET = os.getenv("LIVEKIT_API_SECRET")
+    LIVEKIT_URL = os.getenv("LIVEKIT_URL")
+
+    # Example: create access token or list rooms depending on SDK
+    # Real code will use JWT tokens, access control and room management.
+
+Azure Function — Mood Ingest (HTTP Trigger)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. code-block:: python
+
+    import logging
+    import azure.functions as func
+    import json
+    from .openai_client import analyze_mood_and_playlist  # module above
+
+    def main(req: func.HttpRequest) -> func.HttpResponse:
+        logging.info("Mood ingest called")
+        try:
+            body = req.get_json()
+        except ValueError:
+            return func.HttpResponse("Invalid JSON", status_code=400)
+
+        text = body.get("text")
+        if not text:
+            return func.HttpResponse("Missing 'text' field", status_code=400)
+
+        ai_result = analyze_mood_and_playlist(text)
+        # store ai_result and original text to CosmosDB (omitted here)
+        return func.HttpResponse(json.dumps({"result": ai_result}), mimetype="application/json")
+
+Flutter music player (just_audio) minimal example
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+.. code-block:: dart
+
+    import 'package:flutter/material.dart';
+    import 'package:just_audio/just_audio.dart';
+
+    class MusicPlayer extends StatefulWidget {
+      final List<String> playlistUrls;
+      const MusicPlayer({required this.playlistUrls, Key? key}) : super(key: key);
+      @override
+      _MusicPlayerState createState() => _MusicPlayerState();
+    }
+
+    class _MusicPlayerState extends State<MusicPlayer> {
+      late final AudioPlayer _player;
+
+      @override
+      void initState() {
+        super.initState();
+        _player = AudioPlayer();
+        if (widget.playlistUrls.isNotEmpty) {
+          _player.setUrl(widget.playlistUrls.first);
+        }
+      }
+
+      @override
+      void dispose() {
+        _player.dispose();
+        super.dispose();
+      }
+
+      @override
+      Widget build(BuildContext context) {
+        return Column(
+          children: [
+            ElevatedButton(onPressed: () => _player.play(), child: Text('Play')),
+            ElevatedButton(onPressed: () => _player.pause(), child: Text('Pause')),
+          ],
+        );
+      }
+    }
+
+Figma -> Flutter workflow
+-------------------------
+- Create core screens in Figma: Onboard, Mood Input (text + voice), Dashboard, Player
+- Export assets and use Figma-to-Flutter plugin or Parabeac to get initial widget structure
+- Keep styling lightweight: use Material theme, avoid heavy custom fonts in hackathon
+
+Testing & Quality
+-----------------
+- Unit tests for backend handlers (simple pytest)
+- End-to-end smoke tests:
+  - Text flow: UI -> API -> OpenAI -> UI
+  - Voice flow: LiveKit streaming -> transcription -> AI -> UI
+- Prepare test accounts and canned sample data for demo
+
+CI/CD (GitHub Actions) — minimal workflows
+------------------------------------------
+- Workflow A: `build-and-deploy-backend.yml`
+  - Steps:
+    - Checkout
+    - Set up Python
+    - Run tests
+    - Zip function app
+    - Use `azure/functions-action` or `az` CLI to deploy
+- Workflow B: `docs-and-wiki.yml`
+  - Build docs (mkdocs) and optionally publish to GitHub Pages
+
+Demo script (3–5 minutes)
+-------------------------
+1. 30s — Elevator pitch: problem + unique angle (voice-first + mood-music loop)
+2. 90s — Live demo:
+   - Quick login/onboard
+   - Voice mood entry -> live transcription -> AI summary -> playlist appear
+   - Play music & show dashboard history item
+3. 60s — Technical recap:
+   - Architecture diagram (show LiveKit + Azure + OpenAI)
+   - Data flow & scaling notes
+4. 30s — Impact & ask:
+   - What you’ll add next (Spotify integration, personalization)
+   - Ask for feedback/partnership
+
+Judging mapping (what judges care about)
+----------------------------------------
+- **Novelty & Idea**: Voice-first mood + music loop — emphasize unique UX
+- **Technical complexity**: Live streaming + AI pipeline — emphasize LiveKit + OpenAI usage
+- **Execution**: Working demo is king — ensure demo is stable
+- **Design & UX**: Clean, intuitive flows — focus on 1-2 killer screens
+- **Impact**: Clear story about improving mood via short interventions + music
+
+Risk & Mitigations
+------------------
+- Risk: OpenAI rate limits / latency
+  - Mitigation: Keep prompts short, use caching for repeated requests, fallback mock responses
+- Risk: Live demo fails (network)
+  - Mitigation: Pre-record a short demo video and have it ready as backup
+- Risk: Integration with Spotify (auth) is complex
+  - Mitigation: Defer to post-hackathon; use YouTube or hosted mp3 placeholders for hackathon
+
+Delivery checklist for hackathon submission
+------------------------------------------
+- [ ] GitHub repo public or shared with judges (clean README and instructions)
+- [ ] Deployed backend endpoint URL(s)
+- [ ] App build or testflight links (or apk) + run instructions
+- [ ] Demo video (2–3 minutes) as fallback
+- [ ] Slide + 1-pager linking features to judging criteria
+
+FNB App of the Year competition (deadline: 2025-10-24) — recommended additions
+-------------------------------------------------------------------------------
+- Full personalization using embeddings + user history
+- Spotify / YouTube integration for licensed playback
+- Rich analytics and retention features
+- Push notifications & scheduled mood check-ins
+- Robust auth (OAuth) + user privacy / GDPR compliance doc
+- Polished UI + accessibility features
+
+Final notes — what to implement vs defer (short list)
+----------------------------------------------------
+Implement now (hackathon):
+- Text mood ingest + AI analysis
+- LiveKit voice capture to transcription (basic)
+- Music playlist generation (OpenAI) + Flutter audio playback
+- Dashboard with history
+- Deploy backend to Azure Functions
+
+Defer until after hackathon:
+- Full Spotify/YouTube integration with OAuth and licensing checks
+- Advanced personalization via embeddings + ML models
+- Full analytics and experimentation platform
+
+Appendix — useful commands & scripts
+------------------------------------
+Azure Functions local run:
+.. code-block:: bash
+
+    func start
+
+Deploy functions via zip (example):
+.. code-block:: bash
+
+    func pack . --output function.zip
+    az functionapp deployment source config-zip -g <RG> -n <APP_NAME> --src function.zip
+
+Set env locally (.env):
+.. code-block:: text
+
+    OPENAI_API_KEY=sk-...
+    LIVEKIT_API_KEY=...
+    LIVEKIT_API_SECRET=...
+    LIVEKIT_URL=wss://...
+
+Concluding advice
+-----------------
+- Keep the hackathon scope laser-focused on a single delightful flow: **voice -> AI -> playlist -> play**.
+- Practice the demo until it fits into 3 minutes with clear fallback videos.
+- Document every decision in the repo README so judges and reviewers can understand tradeoffs.
+
+Good luck — if you want I can now:
+- Generate the repo file structure and files for you (markdown/reST + Azure function stubs + Flutter starter)
+- Produce the GitHub Actions workflow YAMLs (deploy + docs)
+- Create a 3-slide pitch deck template and 2–3 minute demo script in text form
+
+Tell me which of the above you'd like me to generate next, and I'll produce the files and YAMLs immediately.
